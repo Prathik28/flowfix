@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/1000",
+  "rebuilt": "wide ports on very little logic, so pins do not fit on the edge",
+  "matches_report": "yes",
+  "note": "fails as GPL-0301 at first; with the default die size it gives PPL-0024, the pin error in the report"
+}

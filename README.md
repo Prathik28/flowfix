@@ -1,0 +1,88 @@
+# flowfix
+
+Says why a [LibreLane](https://github.com/librelane/librelane) run (Verilog to
+chip layout) failed, proposes a fix for some config mistakes, and confirms the
+fix by running the flow again.
+
+It also catches runs that **exit successfully although timing was never
+checked**: with a wrong `CLOCK_PORT`, the flow finishes with exit code 0 and
+`flowfix` reports `unsafe_pass`.
+
+This is an early, small tool. Read [Results](#results) before relying on it.
+
+## How it works
+
+1. Reads the run directory and names the failing stage and first real error.
+2. Rules propose a fix or give advice.
+3. A guard allows only a few settings to change. Loosening the clock, turning
+   checks off, or editing constraints or sources is rejected.
+4. The change is tried on a copy of the design and the flow is re-run. It counts
+   as fixed only if timing is met and checked, with no DRC or LVS errors.
+5. Your `config.json` is written only with `--apply` (a backup is kept). A change
+   of die size also needs `--accept-tradeoffs`.
+
+## Setup
+
+Needs Python 3 and Docker (on macOS, [colima](https://github.com/abiosoft/colima)
+works). Tested with LibreLane 3.1.1 and the gf180mcuD PDK.
+
+    docker pull ghcr.io/librelane/librelane:3.1.1
+    docker run --rm -v flowfix-pdk:/pdk ghcr.io/librelane/librelane:3.1.1 \
+      ciel enable --pdk-root /pdk --pdk-family gf180mcu \
+      -l gf180mcu_fd_pr -l gf180mcu_fd_io -l gf180mcu_fd_sc_mcu7t5v0 \
+      18519922fbe66f4bb44388c662ab9bb1daa19f53
+
+## Use
+
+    python3 -m flowfix run cases/wrong-clock-port --tag broken
+    python3 -m flowfix summarize cases/wrong-clock-port/runs/broken
+    python3 -m flowfix fix cases/wrong-clock-port --tag broken
+    python3 -m flowfix fix <design_dir> --tag t1 --apply
+
+Only JSON configs, with all sources inside the design directory.
+
+## Optional local model diagnosis
+
+If the rules do not fix a run, `--llm` sends the log excerpts, config and
+Verilog to a model running locally under [Ollama](https://ollama.com). Its
+changes go through the same guard and re-run check. `--dry-run` prints exactly
+what would be sent.
+
+    python3 -m flowfix fix <design_dir> --tag t1 --dry-run
+    python3 -m flowfix fix <design_dir> --tag t1 --llm --model qwen2.5:3b
+
+The one model tried, `qwen2.5:3b`, did not fix or usefully advise on any of 5
+cases.
+
+## Results
+
+All on tiny designs, on one PDK.
+
+| Set | Result |
+|---|---|
+| 6 failures in `cases/` (1 real, 5 planted); rules written for them | 4 fixed by re-run, 2 advice only |
+| 8 rebuilds of public reports, rules as they were | 0 of the 3 then matching diagnosed |
+| 5 later rebuilds, code unchanged | rules diagnosed 0 |
+
+Of 13 rebuilds, 5 show the same symptom as the report, 3 partly and 5 do not.
+**The rules do not generalise to failures they were not written for.** Details:
+[real/README.md](real/README.md).
+
+## Tests
+
+    python3 -m unittest discover -s tests -t .
+
+Many tests read real run directories, which are not committed, and are skipped
+without them. Make them with `flowfix run` on each directory in `cases/` and
+`real/` (`--tag broken`) and on `examples/mac8` (`--tag fixed`); the `--apply`
+tests also need `flowfix fix` to have been run on the cases.
+
+## Related work
+
+Automated repair of open-source flow failures has been published:
+Dong et al., [FlowFixer-EDA](https://ieeexplore.ieee.org/document/11683937),
+IEEE Access, 2026. `flowfix` is not a new idea and reports no comparison with it.
+
+## License
+
+Apache-2.0.

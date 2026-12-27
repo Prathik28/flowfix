@@ -1,0 +1,6 @@
+runs/
+.flowfix/
+__pycache__/
+*.bak
+.venv/
+PLAN.md

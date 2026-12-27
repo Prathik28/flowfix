@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/1131",
+  "rebuilt": "power-grid spacing set below the process minimum",
+  "matches_report": "yes",
+  "note": "PDN-0108 spacing below minimum"
+}

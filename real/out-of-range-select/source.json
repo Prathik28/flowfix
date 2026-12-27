@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/2094",
+  "rebuilt": "a generate loop selects beyond the width of a parameterised vector",
+  "matches_report": "yes",
+  "note": "out-of-range warnings and the flow carries on"
+}

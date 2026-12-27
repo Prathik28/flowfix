@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/829",
+  "rebuilt": "very small counter with an initial block, default settings",
+  "matches_report": "no",
+  "note": "report is GPL-0302; here the flow passes"
+}

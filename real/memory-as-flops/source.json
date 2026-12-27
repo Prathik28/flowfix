@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/1514",
+  "rebuilt": "a register-file memory becomes flip-flops and overflows the die",
+  "matches_report": "no",
+  "note": "report is a seven-hour yosys-abc run; here the die overflows"
+}

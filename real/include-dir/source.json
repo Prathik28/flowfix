@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/librelane/librelane/issues/615",
+  "rebuilt": "header found through VERILOG_INCLUDE_DIRS with a dir:: path",
+  "matches_report": "no",
+  "note": "include works; fails later with DPL-0038 on a tiny design"
+}

@@ -1,0 +1,8 @@
+{
+  "DESIGN_NAME": "alu",
+  "VERILOG_FILES": "dir::top.v",
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 40,
+  "PDN_VSPACING": 0.1,
+  "PDN_HSPACING": 0.1
+}

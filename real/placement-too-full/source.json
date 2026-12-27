@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/1010",
+  "rebuilt": "fixed die almost completely filled, so cells cannot be legalised",
+  "matches_report": "no",
+  "note": "report is DPL-0036; here setup violations"
+}

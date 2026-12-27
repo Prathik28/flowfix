@@ -1,0 +1,6 @@
+{
+  "DESIGN_NAME": "ha",
+  "VERILOG_FILES": "dir::top.v",
+  "CLOCK_PORT": "wb_clk_i",
+  "CLOCK_PERIOD": 40
+}

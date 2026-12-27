@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/2106",
+  "rebuilt": "one register driven by two always blocks",
+  "matches_report": "yes",
+  "note": "multiple conflicting drivers"
+}

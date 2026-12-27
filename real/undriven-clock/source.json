@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/2083",
+  "rebuilt": "a submodule is clocked by a misspelled, never-driven wire",
+  "matches_report": "partly",
+  "note": "report passes silently; LibreLane 3.1.1 stops in synthesis"
+}

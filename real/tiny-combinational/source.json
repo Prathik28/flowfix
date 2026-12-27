@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/2053",
+  "rebuilt": "a half adder with no clock, clock port left at a name it does not have",
+  "matches_report": "partly",
+  "note": "report is PDN-0175; here PDN-0185, same missing clock port"
+}

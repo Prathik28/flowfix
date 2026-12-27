@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/636",
+  "rebuilt": "two tristate drivers on one internal net",
+  "matches_report": "partly",
+  "note": "report is a hang in timing analysis; here synthesis stops on conflicting drivers"
+}

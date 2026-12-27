@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/434",
+  "rebuilt": "always_latch block that does not describe a latch",
+  "matches_report": "yes",
+  "note": "no latch inferred"
+}

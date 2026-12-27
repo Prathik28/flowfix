@@ -1,0 +1,6 @@
+{
+  "issue": "https://github.com/The-OpenROAD-Project/OpenLane/issues/2130",
+  "rebuilt": "a multiplier with routing limited to two metal layers at high density",
+  "matches_report": "no",
+  "note": "report is GRT-0118; here ODB-0137 from the layer limit"
+}
