@@ -10,6 +10,29 @@ checked**: with a wrong `CLOCK_PORT`, the flow finishes with exit code 0 and
 
 This is an early, small tool. Read [Results](#results) before relying on it.
 
+## Check a finished run
+
+A flow can exit successfully and still be wrong. `check` reads an existing run
+directory (no Docker needed) and says whether to trust it:
+
+    python3 -m flowfix check <design_dir>/runs/<tag>
+
+It fails a run when:
+- setup or hold timing is missed at **any** corner (by default LibreLane only
+  stops for setup violations at the typical corner),
+- timing was never checked, registers have no clock, or a constraint names a
+  port that does not exist,
+- DRC or LVS errors remain, or there is no result for them,
+- the run did not finish.
+
+It warns about lint messages that usually mean a real bug (out-of-range select,
+undeclared or undriven signal, multiple drivers, latch, combinational loop),
+unconstrained endpoints, slew and capacitance violations, and checks that were
+turned off. `--strict` makes warnings fail, `--json` gives machine output.
+
+A pass means only that these checks found nothing. It does not replace
+simulation or signoff. Tried only with LibreLane 3.1.1 on tiny designs.
+
 ## How it works
 
 1. Reads the run directory and names the failing stage and first real error.
@@ -35,6 +58,7 @@ works). Tested with LibreLane 3.1.1 and the gf180mcuD PDK.
 ## Use
 
     python3 -m flowfix run cases/wrong-clock-port --tag broken
+    python3 -m flowfix check cases/wrong-clock-port/runs/broken
     python3 -m flowfix summarize cases/wrong-clock-port/runs/broken
     python3 -m flowfix fix cases/wrong-clock-port --tag broken
     python3 -m flowfix fix <design_dir> --tag t1 --apply
@@ -72,7 +96,7 @@ Of 13 rebuilds, 5 show the same symptom as the report, 3 partly and 5 do not.
 
     python3 -m unittest discover -s tests -t .
 
-Many tests read real run directories, which are not committed, and are skipped
+The `check` and guard tests run on a fresh clone. Many others read real run directories, which are not committed, and are skipped
 without them. Make them with `flowfix run` on each directory in `cases/` and
 `real/` (`--tag broken`) and on `examples/mac8` (`--tag fixed`); the `--apply`
 tests also need `flowfix fix` to have been run on the cases.

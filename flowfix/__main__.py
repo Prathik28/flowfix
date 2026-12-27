@@ -1,6 +1,7 @@
 import argparse
 import json
 
+from .check import check, report
 from .fixer import dry_run, fix
 from .llm import MODEL
 from .parser import summarize
@@ -25,7 +26,16 @@ def main():
                    help="if the rules do not fix it, ask a local Ollama model")
     f.add_argument("--dry-run", action="store_true", help="print what --llm would send, and stop")
     f.add_argument("--model", default=MODEL, help="local Ollama model name")
+    c = sub.add_parser("check", help="can a finished run be trusted?")
+    c.add_argument("run_dir")
+    c.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
+    c.add_argument("--json", action="store_true")
     args = ap.parse_args()
+    if args.cmd == "check":
+        result = check(args.run_dir)
+        print(json.dumps(result, indent=2) if args.json else report(result))
+        bad = ("fail", "warn") if args.strict else ("fail",)
+        raise SystemExit(1 if result["verdict"] in bad else 0)
     if args.cmd == "fix":
         if args.dry_run:
             sent = dry_run(args.design_dir, args.tag, args.model)
