@@ -67,6 +67,15 @@ class TestCheck(unittest.TestCase):
         self.assertIn("turned off: RUN_LVS", text)
         self.assertNotIn("UNUSEDSIGNAL", text)
 
+    def test_klayout_drc_off_is_only_a_note_when_magic_ran(self):
+        off = {"RUN_KLAYOUT_DRC": False}
+        no_klayout = {k: v for k, v in GOOD.items() if k != "klayout__drc_error__count"}
+        self.expect("pass", "RUN_KLAYOUT_DRC", metrics=no_klayout, config=off)
+        self.expect("warn", "turned off: RUN_MAGIC_DRC, RUN_KLAYOUT_DRC",
+                    config={**off, "RUN_MAGIC_DRC": False})
+        self.expect("warn", "turned off: RUN_KLAYOUT_DRC", config=off,
+                    metrics={k: v for k, v in GOOD.items() if k != "magic__drc_error__count"})
+
 
 if __name__ == "__main__":
     unittest.main()

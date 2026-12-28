@@ -1,7 +1,8 @@
 """Can a finished run be trusted? Looks for problems the flow lets through with
 exit code 0. Reads only the run directory, so it needs no Docker.
 
-fail: something is wrong or was never verified. warn: look before trusting it."""
+fail: something is wrong or was never verified. warn: look before trusting it.
+note: worth knowing, does not change the verdict."""
 import json
 import re
 from pathlib import Path
@@ -24,6 +25,8 @@ LINT = {
 MUST_BE_ON = ("RUN_LINTER", "RUN_LVS", "RUN_MAGIC_DRC", "RUN_KLAYOUT_DRC",
               "ERROR_ON_LVS_ERROR", "ERROR_ON_MAGIC_DRC", "ERROR_ON_KLAYOUT_DRC",
               "ERROR_ON_SYNTH_CHECKS", "ERROR_ON_LINTER_ERRORS", "ERROR_ON_UNMAPPED_CELLS")
+# Tiny Tapeout turns these off by default. That is fine while Magic still checks the design
+SECOND_DRC = ("RUN_KLAYOUT_DRC", "ERROR_ON_KLAYOUT_DRC")
 # what check_setup prints when parts of the design were never timed
 UNTIMED = re.compile(r"There (?:are|is) (\d+) (unclocked register/latch pins?|unconstrained endpoints?"
                      r"|input ports? missing set_input_delay|output ports? missing set_output_delay"
@@ -116,12 +119,18 @@ def check(run_dir):
 
     config = _json(run / "resolved.json")
     off = [k for k in MUST_BE_ON if k in config and config[k] in (False, 0)]
+    magic = (metrics.get("magic__drc_error__count") is not None
+             and not {"RUN_MAGIC_DRC", "ERROR_ON_MAGIC_DRC"} & set(off))
+    second = [k for k in off if k in SECOND_DRC] if magic else []
+    off = [k for k in off if k not in second]
+    if second:
+        add("note", "second DRC turned off, Magic DRC still ran: " + ", ".join(second))
     if off:
         add("warn", "checks turned off: " + ", ".join(off))
 
     levels = {f["level"] for f in findings}
     verdict = "fail" if "fail" in levels else "warn" if "warn" in levels else "pass"
-    findings.sort(key=lambda f: f["level"] != "fail")
+    findings.sort(key=lambda f: ("fail", "warn", "note").index(f["level"]))
     return {"run": str(run), "verdict": verdict, "findings": findings}
 
 

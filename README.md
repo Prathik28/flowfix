@@ -28,10 +28,32 @@ It fails a run when:
 It warns about lint messages that usually mean a real bug (out-of-range select,
 undeclared or undriven signal, multiple drivers, latch, combinational loop),
 unconstrained endpoints, slew and capacitance violations, and checks that were
-turned off. `--strict` makes warnings fail, `--json` gives machine output.
+turned off. KLayout DRC turned off is only a note when Magic DRC still ran, as
+in the Tiny Tapeout default. `--strict` makes warnings fail, `--json` gives
+machine output.
 
 A pass means only that these checks found nothing. It does not replace
-simulation or signoff. Tried only with LibreLane 3.1.1 on tiny designs.
+simulation or signoff. Tried with LibreLane 3.1.1 on tiny designs and 3.0.14 on
+Tiny Tapeout builds.
+
+### Example: a green build that was never timed
+
+[tt-fifo](https://github.com/ShlomoAbrams/tt-fifo) is a public Tiny Tapeout
+design, a dual-clock FIFO. Its
+[GitHub build](https://github.com/ShlomoAbrams/tt-fifo/actions/runs/41293560224)
+passed. `check` on that build's `GDS_logs` reports:
+
+    FAIL: do not trust this run
+      [fail] setup timing was never checked: no paths were timed
+      [fail] hold timing was never checked: no paths were timed
+      [fail] 176 unclocked register/latch pins
+      [warn] 248 maximum slew violations
+      [warn] 186 unconstrained endpoints
+      [note] second DRC turned off, Magic DRC still ran: RUN_KLAYOUT_DRC
+
+The FIFO is clocked from `uio_in[4]` and `uio_in[5]`, but only `clk` is declared
+to the timing tool. This does not show that the design is broken, only that the
+build never checked its timing.
 
 ## How it works
 
