@@ -46,9 +46,23 @@ On 2026-12-28 `check` was run on 588 passed GF180 Tiny Tapeout shuttle entries
   10 ns. All pass at the typical corner, the only one Tiny Tapeout checks.
 - 3 were never timed.
 
-"Miss" means against the clock period in each project's build config. That can
-differ from the clock the author claims in `info.yaml`, which this count did not
-compare.
+"Miss" means against the clock period in each project's build config. Compared
+with the clock the author claims in `info.yaml`, those 215 split into:
+
+| | Entries |
+|---|---|
+| Still miss at the claimed clock | 67 |
+| Would meet the claimed clock (the build config is stricter) | at most 95 |
+| Claim no clock | 53 |
+
+The 95 is an upper bound, because the estimate does not rescale pin delays
+exactly. Per-entry figures, without names, are in
+[study/gf180-slow-corner.csv](study/gf180-slow-corner.csv).
+
+**Delay cells.** 90 of the 215 have delay cells (`dly*`) on the worst slow-corner
+path. 20 of those were rebuilt with the cells excluded: 16 improved, 7 of them
+enough to meet slow-corner timing, and 4 got slightly worse. The 20 were picked
+to cover a range, not at random, and slew violations remained in all of them.
 
 This does not mean those chips will fail: they may still work at room
 temperature or with a slower clock. 348 other entries could not be checked

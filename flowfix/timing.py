@@ -70,3 +70,6 @@ def slow_path(steps, metrics, add):
     if delay:
         text += f"; {len(delay)} of them are delay cells taking {sum(c[2] for c in delay):.1f} ns"
     add("note", text)
+    if any(c[1].startswith("gf180") for c in delay):
+        add("note", 'worth trying: "EXTRA_EXCLUDED_CELLS": ["gf180mcu_fd_sc_mcu7t5v0__dly*"]; '
+                    "in 20 rebuilds it improved 16 and made 4 slightly worse")

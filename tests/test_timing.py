@@ -63,6 +63,14 @@ class TestTiming(unittest.TestCase):
         self.assertIn("_1_ to _2_, 3 cells, 9.7 ns; 1 of them are delay cells taking 5.4 ns",
                       self.texts(result))
 
+    def test_suggestion_only_for_gf180_delay_cells(self):
+        slow = {**GOOD, "timing__setup__ws": -5.0, "timing__setup__ws__corner:max_ss": -5.0}
+        run = self.run_dir(metrics=slow)
+        self.assertNotIn("worth trying", self.texts(check(run)))
+        report = run / "56-openroad-stapostpnr/max_ss/max.rpt"
+        report.write_text(PATH.replace("lib__", "gf180mcu_fd_sc_mcu7t5v0__"))
+        self.assertIn("worth trying", self.texts(check(run)))
+
     def test_compare(self):
         old = self.run_dir("a", {**GOOD, "design__max_slew_violation__count": 1672})
         new = self.run_dir("b", {**GOOD, "design__max_slew_violation__count": 88})
