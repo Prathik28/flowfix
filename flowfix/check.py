@@ -20,11 +20,23 @@ LINT = {
     "NOLATCH": "always_latch does not describe a latch",
     "UNOPTFLAT": "there may be a combinational loop",
     "PINMISSING": "a module port is left unconnected",
+    "PINCONNECTEMPTY": "a module port is connected to nothing",
+    "PINNOTFOUND": "a module port connection names a port that does not exist",
+    "WIDTHTRUNC": "a value is truncated to fit a narrower signal",
+    "CASEINCOMPLETE": "a case statement does not cover every value",
+    "CASEOVERLAP": "case items overlap, so an earlier item wins",
+    "SYNCASYNCNET": "a signal is used both as an asynchronous reset and as data",
+    "BLKSEQ": "a blocking assignment in a clocked block can race",
+    "BLKANDNBLK": "a signal is assigned with both blocking and nonblocking assignments",
+    "UNSIGNED": "a signed/unsigned comparison is evaluated as unsigned",
+    "CMPCONST": "a comparison is always true or always false",
+    "UNOPT": "there may be a combinational loop",
 }
 # settings that must be on for the run to have verified anything
 MUST_BE_ON = ("RUN_LINTER", "RUN_LVS", "RUN_MAGIC_DRC", "RUN_KLAYOUT_DRC",
               "ERROR_ON_LVS_ERROR", "ERROR_ON_MAGIC_DRC", "ERROR_ON_KLAYOUT_DRC",
-              "ERROR_ON_SYNTH_CHECKS", "ERROR_ON_LINTER_ERRORS", "ERROR_ON_UNMAPPED_CELLS")
+              "ERROR_ON_SYNTH_CHECKS", "ERROR_ON_LINTER_ERRORS", "ERROR_ON_UNMAPPED_CELLS",
+              "LINTER_ERROR_ON_LATCH", "LINTER_ERROR_ON_MULTIDRIVEN")
 # Tiny Tapeout turns these off by default. That is fine while Magic still checks the design
 SECOND_DRC = ("RUN_KLAYOUT_DRC", "ERROR_ON_KLAYOUT_DRC")
 # what check_setup prints when parts of the design were never timed
@@ -38,6 +50,10 @@ NONZERO = {
     "design__lvs_error__count": "LVS errors",
     "design__power_grid_violation__count": "power grid violations",
     "route__antenna_violation__count": "antenna violations",
+    "design__xor_difference__count": "layout XOR differences",
+    "design__instance_unmapped__count": "unmapped instances",
+    "synthesis__check_error__count": "synthesis check errors",
+    "design__critical_disconnected_pin__count": "critical disconnected pins",
 }
 
 
@@ -61,7 +77,8 @@ def _timing(run, steps, m, add):
             add("fail", f"{kind} timing is not met: worst slack {ws:.2f} ns"
                         + (f" at {', '.join(corners)}" if corners else ""))
     for key, name in (("design__max_slew_violation__count", "slew"),
-                      ("design__max_cap_violation__count", "capacitance")):
+                      ("design__max_cap_violation__count", "capacitance"),
+                      ("design__max_fanout_violation__count", "fanout")):
         if m.get(key):
             add("warn", f"{m[key]} maximum {name} violations")
 
@@ -76,19 +93,52 @@ def _timing(run, steps, m, add):
     for port in sorted(set(re.findall(r"\[STA-0366\] port '([^']+)' not found", _read(run / "flow.log")))):
         add("fail", f"a timing constraint names a port that does not exist: {port}")
 
+    clocks = sorted({k.rsplit("__clock:", 1)[1] for k in m if "__clock:" in k})
+    if len(clocks) > 1:
+        add("warn", f"{len(clocks)} clock domains ({', '.join(clocks)}); "
+                    "clock-domain crossings and synchronizers were not checked")
+
+
+def _shorten(where):
+    # CI logs name sources by absolute runner path; keep the part a reader
+    # can act on, e.g. src/project.v:206 instead of /home/runner/work/...
+    if "/src/" in where:
+        return "src/" + where.split("/src/", 1)[1]
+    return where.removeprefix("/work/").rsplit("/", 1)[-1] if where.startswith("/") else where
+
 
 def _lint(steps, add):
-    found = {}
+    found = {"Warning": {}, "Error": {}}
     for step in steps:
         if not step.name.endswith("verilator-lint"):
             continue
         for log in step.glob("*.log"):
-            for code, where in re.findall(r"%Warning-(\w+): (?:/work/)?(\S+?:\d+)", _read(log)):
+            for kind, code, where in re.findall(r"%(Warning|Error)-(\w+): (\S+?:\d+)", _read(log)):
                 if code in LINT:
-                    found.setdefault(code, []).append(where)
-    for code, places in sorted(found.items()):
-        more = f" and {len(places) - 1} more" if len(places) > 1 else ""
-        add("warn", f"{LINT[code]} ({code}) at {places[0]}{more}")
+                    found[kind].setdefault(code, []).append(_shorten(where))
+    for kind, level in (("Error", "fail"), ("Warning", "warn")):
+        for code, places in sorted(found[kind].items()):
+            more = f" and {len(places) - 1} more" if len(places) > 1 else ""
+            add(level, f"{LINT[code]} ({code}) at {places[0]}{more}")
+
+
+# Yosys synthesis warnings that mean the hardware is not what was meant;
+# the linter does not report these
+SYNTH = (
+    (r"limited support for tri-state", "internal tri-state logic was synthesized"),
+    (r"multiple conflicting drivers", "a signal has multiple conflicting drivers"),
+    (r"is used but has no driver", "a signal is used but has no driver"),
+)
+
+
+def _synth(steps, add):
+    for step in steps:
+        if not step.name.endswith("yosys-synthesis"):
+            continue
+        text = "".join(_read(log) for log in step.glob("*.log"))
+        for pattern, what in SYNTH:
+            if re.search(pattern, text):
+                add("warn", f"{what} (synthesis log)")
 
 
 def check(run_dir):
@@ -103,6 +153,7 @@ def check(run_dir):
 
     metrics = _json(run / "final" / "metrics.json")
     _lint(steps, add)
+    _synth(steps, add)
     if not metrics:
         add("fail", "the run did not finish; use `flowfix summarize` to see why")
     else:

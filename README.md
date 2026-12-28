@@ -27,7 +27,8 @@ It fails a run when:
 
 It warns about lint messages that usually mean a real bug (out-of-range select,
 undeclared or undriven signal, multiple drivers, latch, combinational loop),
-unconstrained endpoints, slew and capacitance violations, and checks that were
+unconstrained endpoints, slew, capacitance and fanout violations, more than one
+clock (crossings are not checked), and checks that were
 turned off. KLayout DRC turned off is only a note when Magic DRC still ran, as
 in the Tiny Tapeout default. `--strict` makes warnings fail, `--json` gives
 machine output.
@@ -35,6 +36,20 @@ machine output.
 A pass means only that these checks found nothing. It does not replace
 simulation or signoff. Tried with LibreLane 3.1.1 on tiny designs and 3.0.14 on
 Tiny Tapeout builds.
+
+### How often does a green build miss timing?
+
+On 2026-12-28 `check` was run on 588 passed GF180 Tiny Tapeout shuttle entries
+(shuttles ttgf26c to ttgf26g) whose build logs were still downloadable:
+
+- **215 (36.6%) miss setup timing at the slow corner**, 40 of them by more than
+  10 ns. All pass at the typical corner, the only one Tiny Tapeout checks.
+- 3 were never timed.
+
+This does not mean those chips will fail: they may still work at room
+temperature or with a slower clock. 348 other entries could not be checked
+(expired logs, analog or custom layouts), and a few designs appear on more than
+one shuttle.
 
 ### Example: a green build that was never timed
 
