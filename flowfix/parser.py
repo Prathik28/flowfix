@@ -5,6 +5,8 @@ import re
 from pathlib import Path
 
 CODE = re.compile(r"\[([A-Z]{3}-\d{4})\]\s*(.*)")
+# Yosys puts the source location first: "top.v:4: ERROR: ..."
+ERROR = re.compile(r"(?:%Error|Error:|ERROR:|\[ERROR|\S+:\d+: ERROR:)")
 UNCONSTRAINED = 1e30  # OpenSTA reports about 1e39 ns slack when nothing is timed
 
 
@@ -23,8 +25,8 @@ def _first_error(run, steps):
     for step in reversed(steps):
         for log in sorted(step.rglob("*.log")):
             for line in _read(log).splitlines():
-                if line.startswith(("%Error", "Error:", "ERROR:", "[ERROR")):
-                    return line.strip(), str(log.relative_to(run))
+                if ERROR.match(line):
+                    return line.strip().removeprefix("/work/"), str(log.relative_to(run))
     lines = [ln.strip() for ln in _read(run / "error.log").splitlines() if ln.strip()]
     for line in lines:
         if CODE.search(line) or line.startswith(("%Error", "Error:")):

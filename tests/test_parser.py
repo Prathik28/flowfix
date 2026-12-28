@@ -1,5 +1,6 @@
 """Checks the summaries against real runs. Make the runs first (see README);
 a test is skipped if its run directory is missing."""
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -44,6 +45,20 @@ class TestSummaries(unittest.TestCase):
 
     def test_good_block(self):
         self.check(ROOT / "examples/mac8/runs/fixed", "passed")
+
+
+class TestSourceErrors(unittest.TestCase):
+    """A hand-made run directory, so this needs no flow."""
+
+    def test_error_with_a_file_location(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / "broken"
+            (run / "05-yosys-jsonheader").mkdir(parents=True)
+            (run / "05-yosys-jsonheader/yosys-jsonheader.log").write_text(
+                "/work/top.v:4: ERROR: Re-definition of module `top'!\n")
+            (run / "error.log").write_text("Subprocess had a non-zero exit.\n")
+            text = summarize(run)["problems"][0]["text"]
+            self.assertTrue(text.startswith("top.v:4: ERROR: Re-definition"), text)
 
 
 if __name__ == "__main__":
