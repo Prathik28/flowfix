@@ -150,6 +150,10 @@ class TestCheck(unittest.TestCase):
                     config={"LINTER_ERROR_ON_LATCH": False,
                             "LINTER_ERROR_ON_MULTIDRIVEN": False})
 
+    def test_a_very_small_miss_is_not_shown_as_zero(self):
+        self.expect("fail", "worst slack -1e-05 ns",
+                    metrics={**GOOD, "timing__setup__ws": -1.0658e-05})
+
 
 if __name__ == "__main__":
     unittest.main()

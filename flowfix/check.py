@@ -75,7 +75,9 @@ def _timing(run, steps, m, add):
         elif ws < 0:
             corners = sorted(k.split("corner:")[1] for k, v in m.items()
                              if k.startswith(f"timing__{kind}__ws__corner:") and v < 0)
-            add("fail", f"{kind} timing is not met: worst slack {ws:.2f} ns"
+            # show a rounding-level miss for what it is, not as "-0.00"
+            slack = f"{ws:.2f}" if ws <= -0.01 else f"{ws:.1g}"
+            add("fail", f"{kind} timing is not met: worst slack {slack} ns"
                         + (f" at {', '.join(corners)}" if corners else ""))
     for key, name in (("design__max_slew_violation__count", "slew"),
                       ("design__max_cap_violation__count", "capacitance"),
