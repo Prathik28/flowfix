@@ -46,6 +46,10 @@ On 2026-12-28 `check` was run on 588 passed GF180 Tiny Tapeout shuttle entries
   10 ns. All pass at the typical corner, the only one Tiny Tapeout checks.
 - 3 were never timed.
 
+"Miss" means against the clock period in each project's build config. That can
+differ from the clock the author claims in `info.yaml`, which this count did not
+compare.
+
 This does not mean those chips will fail: they may still work at room
 temperature or with a slower clock. 348 other entries could not be checked
 (expired logs, analog or custom layouts), and a few designs appear on more than
@@ -69,6 +73,32 @@ passed. `check` on that build's `GDS_logs` reports:
 The FIFO is clocked from `uio_in[4]` and `uio_in[5]`, but only `clk` is declared
 to the timing tool. This does not show that the design is broken, only that the
 build never checked its timing.
+
+## Install
+
+    pip install git+https://github.com/Prathik28/flowfix
+    flowfix check runs/wokwi
+
+As a step in a Tiny Tapeout `gds` workflow, after the step that builds:
+
+    - uses: Prathik28/flowfix@main
+
+It reads `runs/wokwi` by default (input `run-dir`). Set `strict: true` to fail on
+warnings too.
+
+## Claimed clock and slow paths
+
+If `info.yaml` is two folders above the run directory, as in a Tiny Tapeout
+checkout, or is given with `--info`, `check` also compares timing with the
+`clock_hz` claimed there. The figure is an estimate: it shifts each corner's
+slack by the difference in period, which is not exact for paths to or from pins.
+
+When setup timing is missed, `check` also describes the worst path, including
+how much of it is spent in delay cells.
+
+## Compare two runs
+
+    python3 -m flowfix compare <old run dir> <new run dir>
 
 ## How it works
 

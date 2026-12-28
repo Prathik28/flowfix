@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowfix"
+version = "0.2.0"
+description = "Say whether a LibreLane run can be trusted"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "Apache-2.0"}
+
+[project.scripts]
+flowfix = "flowfix.__main__:main"
+
+[tool.setuptools]
+packages = ["flowfix"]

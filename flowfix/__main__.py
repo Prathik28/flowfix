@@ -2,6 +2,7 @@ import argparse
 import json
 
 from .check import check, report
+from .compare import compare, table
 from .fixer import dry_run, fix
 from .llm import MODEL
 from .parser import summarize
@@ -30,12 +31,19 @@ def main():
     c.add_argument("run_dir")
     c.add_argument("--strict", action="store_true", help="exit 1 on warnings too")
     c.add_argument("--json", action="store_true")
+    c.add_argument("--info", help="info.yaml with the claimed clock_hz")
+    m = sub.add_parser("compare", help="what changed between two runs")
+    m.add_argument("old_run")
+    m.add_argument("new_run")
     args = ap.parse_args()
     if args.cmd == "check":
-        result = check(args.run_dir)
+        result = check(args.run_dir, args.info)
         print(json.dumps(result, indent=2) if args.json else report(result))
         bad = ("fail", "warn") if args.strict else ("fail",)
         raise SystemExit(1 if result["verdict"] in bad else 0)
+    if args.cmd == "compare":
+        print(table(compare(args.old_run, args.new_run)))
+        return
     if args.cmd == "fix":
         if args.dry_run:
             sent = dry_run(args.design_dir, args.tag, args.model)

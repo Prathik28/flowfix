@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from .parser import UNCONSTRAINED, _read, _steps
+from .timing import claim, slow_path
 
 # Verilator warnings that usually mean the hardware is not what was meant
 LINT = {
@@ -141,10 +142,14 @@ def _synth(steps, add):
                 add("warn", f"{what} (synthesis log)")
 
 
-def check(run_dir):
+def check(run_dir, info=None):
     run = Path(run_dir)
     if not run.is_dir():
         raise FileNotFoundError(f"no run directory: {run}")
+    if info and not Path(info).is_file():
+        raise FileNotFoundError(f"no info file: {info}")
+    # a Tiny Tapeout checkout keeps it two folders above runs/<tag>
+    info = Path(info) if info else run.resolve().parents[1] / "info.yaml"
     steps = _steps(run)
     findings = []
 
@@ -169,6 +174,8 @@ def check(run_dir):
             add("warn", f"{metrics['design__inferred_latch__count']} inferred latches")
 
     config = _json(run / "resolved.json")
+    claim(info, config, metrics, add)
+    slow_path(steps, metrics, add)
     off = [k for k in MUST_BE_ON if k in config and config[k] in (False, 0)]
     magic = (metrics.get("magic__drc_error__count") is not None
              and not {"RUN_MAGIC_DRC", "ERROR_ON_MAGIC_DRC"} & set(off))
